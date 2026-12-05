@@ -1,0 +1,11 @@
+# Extração de texto de PDFs (PyMuPDF)
+pymupdf>=1.25.0
+
+# Embeddings semânticos locais leves (ONNX Runtime, multilíngue)
+fastembed>=0.5.0
+
+# Cálculo vetorial (similaridade de cosseno)
+numpy>=2.0.0
+
+# Interface CLI amigável no terminal
+rich>=13.9.0

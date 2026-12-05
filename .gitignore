@@ -1,0 +1,23 @@
+# Ambiente virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Índice vetorial gerado localmente (recriado automaticamente)
+.rag_index/
+
+# Variáveis de ambiente e segredos
+.env
+.env.local
+
+# IDE / Sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

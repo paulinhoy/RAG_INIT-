@@ -46,7 +46,7 @@ FALHAS_MAX_CHUNK_SIZE = 1600
 
 # Parâmetros de recuperação (Retrieval)
 DEFAULT_TOP_K = 4
-MIN_SIMILARITY_SCORE = 0.25
+MIN_SIMILARITY_SCORE = 0.7
 
 # Margem mínima de confiança para o roteador escolher apenas 1 PDF em vez de consultar ambos
 ROUTER_MARGIN_THRESHOLD = 0.04

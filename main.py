@@ -16,14 +16,18 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from src.config import DEFAULT_TOP_K, PDF_SOURCES
+from src.config import DEFAULT_TOP_K, MIN_SIMILARITY_SCORE, PDF_SOURCES
 from src.models import RAGOutput
 from src.pipeline import FanucRAGPipeline
 
 console = Console()
 
 
-def render_output(output: RAGOutput, show_full_prompt: bool = True) -> None:
+def render_output(
+    output: RAGOutput,
+    show_full_prompt: bool = True,
+    min_score: float = MIN_SIMILARITY_SCORE,
+) -> None:
     """Exibe no terminal o resultado do roteamento, trechos selecionados e prompt."""
     route = output.route
     docs_display = ", ".join(PDF_SOURCES[k]["path"].name for k in route.target_docs)
@@ -43,25 +47,34 @@ def render_output(output: RAGOutput, show_full_prompt: bool = True) -> None:
 
     console.print(Panel(route_text, title="1. Decisão do Roteador RAG", border_style="cyan"))
 
-    table = Table(title="2. Melhores Trechos Recuperados", show_lines=True)
-    table.add_column("#", style="bold", width=3)
-    table.add_column("PDF", style="magenta", width=13)
-    table.add_column("Pág.", width=8)
-    table.add_column("Seção / Código", style="green", width=32)
-    table.add_column("Score", justify="right", width=7)
-    table.add_column("Prévia do Trecho")
+    if not output.results:
+        console.print(
+            Panel(
+                f"Nenhum trecho atingiu similaridade maior que {min_score:.2f}.",
+                title="2. Melhores Trechos Recuperados",
+                border_style="yellow",
+            )
+        )
+    else:
+        table = Table(title="2. Melhores Trechos Recuperados", show_lines=True)
+        table.add_column("#", style="bold", width=3)
+        table.add_column("PDF", style="magenta", width=13)
+        table.add_column("Pág.", width=8)
+        table.add_column("Seção / Código", style="green", width=32)
+        table.add_column("Score", justify="right", width=7)
+        table.add_column("Prévia do Trecho")
 
-    for idx, res in enumerate(output.results, start=1):
-        c = res.chunk
-        pages = f"{c.page_start}" if c.page_start == c.page_end else f"{c.page_start}-{c.page_end}"
-        tag = c.error_code or (c.section or "-")
-        preview = c.text.replace("\n", " ")[:180].strip()
-        if len(c.text) > 180:
-            preview += "..."
-        score_str = f"{res.score:.2f}" + ("*" if res.exact_match_boost else "")
-        table.add_row(str(idx), c.source_file, pages, tag, score_str, preview)
+        for idx, res in enumerate(output.results, start=1):
+            c = res.chunk
+            pages = f"{c.page_start}" if c.page_start == c.page_end else f"{c.page_start}-{c.page_end}"
+            tag = c.error_code or (c.section or "-")
+            preview = c.text.replace("\n", " ")[:180].strip()
+            if len(c.text) > 180:
+                preview += "..."
+            score_str = f"{res.score:.2f}" + ("*" if res.exact_match_boost else "")
+            table.add_row(str(idx), c.source_file, pages, tag, score_str, preview)
 
-    console.print(table)
+        console.print(table)
 
     if show_full_prompt:
         console.print(
@@ -87,6 +100,12 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=DEFAULT_TOP_K,
         help=f"Quantidade máxima de trechos selecionados (padrão: {DEFAULT_TOP_K}).",
+    )
+    parser.add_argument(
+        "--min-score",
+        type=float,
+        default=MIN_SIMILARITY_SCORE,
+        help=f"Limiar mínimo de similaridade para aceitar um trecho (padrão: > {MIN_SIMILARITY_SCORE}).",
     )
     parser.add_argument(
         "--rebuild",
@@ -121,8 +140,13 @@ def main() -> None:
     )
 
     if args.query:
-        output = pipeline.run(args.query, top_k=args.top_k, force_doc=args.doc)
-        render_output(output)
+        output = pipeline.run(
+            args.query,
+            top_k=args.top_k,
+            min_score=args.min_score,
+            force_doc=args.doc,
+        )
+        render_output(output, min_score=args.min_score)
         if args.save_prompt:
             args.save_prompt.write_text(output.prompt, encoding="utf-8")
             console.print(f"[bold green]Prompt salvo em:[/bold green] {args.save_prompt}")
@@ -150,8 +174,13 @@ def main() -> None:
             console.print("Até mais!")
             break
 
-        output = pipeline.run(query, top_k=args.top_k, force_doc=args.doc)
-        render_output(output)
+        output = pipeline.run(
+            query,
+            top_k=args.top_k,
+            min_score=args.min_score,
+            force_doc=args.doc,
+        )
+        render_output(output, min_score=args.min_score)
 
 
 if __name__ == "__main__":

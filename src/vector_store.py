@@ -249,7 +249,7 @@ class LocalVectorStore:
                     score = min(1.0, max(score, 0.70) + 0.30)
                     exact_boost = True
 
-                if score >= min_score or exact_boost:
+                if score > min_score or exact_boost:
                     candidates.append(
                         SearchResult(
                             chunk=chunk,
